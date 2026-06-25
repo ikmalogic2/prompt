@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>IKMALOGIC PROMPT KIT</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Google Fonts: Space Grotesk -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Konfigurasi Tema Tailwind Terminal -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        terminal: {
+                            bg: '#000000',
+                            card: '#0a0a0a',
+                            neon: '#39ff14', // Hijau Neon
+                            dim: '#1a4a1a',  // Hijau Gelap untuk border
+                            red: '#ff003c'   // Merah Neon untuk hapus
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['"Space Grotesk"', 'monospace', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #000000;
+            color: #39ff14;
+            font-family: 'Space Grotesk', monospace, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Efek Glow Terminal */
+        .neon-text {
+            text-shadow: 0 0 5px rgba(57, 255, 20, 0.5);
+        }
+        
+        .neon-border {
+            box-shadow: 0 0 8px rgba(57, 255, 20, 0.2);
+        }
+        
+        .neon-border-focus:focus {
+            box-shadow: 0 0 12px rgba(57, 255, 20, 0.6);
+            border-color: #39ff14;
+        }
+
+        /* Animasi Cursor Berkedip */
+        .blinking-cursor {
+            animation: blink 1s step-end infinite;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* Trik modern CSS Grid untuk animasi Akordion */
+        .accordion-content, .accordion-toolbar {
+            display: grid;
+            grid-template-rows: 0fr;
+            transition: grid-template-rows 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .accordion-content.open, .accordion-toolbar.open {
+            grid-template-rows: 1fr;
+        }
+        .accordion-inner, .toolbar-inner {
+            overflow: hidden;
+        }
+
+        /* Transisi Ikon Chevron */
+        .chevron-icon {
+            transition: transform 0.3s ease;
+        }
+        .chevron-icon.open {
+            transform: rotate(180deg);
+        }
+
+        /* Kustomisasi scrollbar tema terminal */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #000;
+            border-left: 1px solid #1a4a1a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #39ff14;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: thin;
+            scrollbar-color: #39ff14 #000;
+        }
+    </style>
+</head>
+<body class="bg-terminal-bg flex justify-center min-h-screen md:p-6 lg:p-10 font-sans transition-all duration-300 selection:bg-terminal-neon selection:text-black">
+
+    <!-- Wrapper Utama: Terminal Window -->
+    <div class="w-full md:max-w-3xl lg:max-w-6xl bg-terminal-bg min-h-screen md:min-h-[85vh] md:h-auto relative flex flex-col overflow-hidden border border-terminal-dim md:border-terminal-neon md:neon-border transition-all mx-auto">
+        
+        <!-- Header (Navbar) -->
+        <header class="bg-terminal-bg sticky top-0 z-10 border-b border-terminal-neon px-4 py-3 md:py-4 flex items-center justify-between transition-all">
+            <div class="w-10"></div> <!-- Spacer -->
+            <h1 class="text-[17px] md:text-[19px] font-bold text-terminal-neon tracking-widest absolute left-1/2 transform -translate-x-1/2 w-max neon-text">
+                &gt; BUKU_ERROR<span class="blinking-cursor">_</span>
+            </h1>
+            <button onclick="openModal()" class="bg-transparent border border-terminal-neon text-terminal-neon w-9 h-9 md:w-10 md:h-10 shadow-[0_0_5px_rgba(57,255,20,0.3)] flex items-center justify-center text-lg active:scale-95 transition-all hover:bg-terminal-neon hover:text-black z-20">
+                <i class="fa-solid fa-plus"></i>
+            </button>
+        </header>
+
+        <!-- Toast Notification -->
+        <div id="toast" class="fixed top-16 left-1/2 transform -translate-x-1/2 bg-terminal-neon text-black px-5 py-2.5 rounded-none text-[15px] font-bold border-2 border-black z-50 transition-all duration-300 -translate-y-10 opacity-0 pointer-events-none shadow-[0_0_15px_rgba(57,255,20,0.8)]">
+            [ OK ] Pesan
+        </div>
+
+        <!-- Area Utama (Daftar Catatan) -->
+        <main class="flex-1 p-4 md:p-6 overflow-y-auto hide-scrollbar pb-24 md:pb-10" id="notes-container">
+            <!-- Kartu catatan akan dimasukkan ke sini melalui JavaScript -->
+        </main>
+
+        <!-- Modal Tambah/Edit Catatan -->
+        <div id="modal-overlay" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-30 hidden opacity-0 transition-opacity duration-300" onclick="closeModal()"></div>
+        
+        <div id="modal" class="fixed inset-x-0 bottom-0 z-40 bg-terminal-bg border-t-2 border-terminal-neon transform translate-y-full transition-transform duration-300 h-[90vh] md:h-[80vh] flex flex-col w-full md:max-w-2xl lg:max-w-3xl mx-auto neon-border">
+            <!-- Modal Header -->
+            <div class="bg-terminal-card flex justify-between items-center p-4 md:p-5 border-b border-terminal-neon">
+                <button onclick="closeModal()" class="text-terminal-neon/70 text-[15px] md:text-[16px] hover:text-terminal-neon hover:underline transition-all">[ ESC ]</button>
+                <h2 class="font-bold text-[17px] md:text-[18px] text-terminal-neon tracking-wide neon-text" id="modal-title">NEW_ENTRY</h2>
+                <button onclick="saveNote()" class="text-black bg-terminal-neon px-3 py-1 font-bold text-[15px] md:text-[16px] hover:bg-white transition-colors">SAVE //></button>
+            </div>
+            
+            <!-- Modal Body -->
+            <div class="p-4 md:p-6 flex-1 flex flex-col overflow-y-auto hide-scrollbar">
+                <input type="hidden" id="note-id">
+                <input 
+                    type="text" 
+                    id="note-title" 
+                    placeholder="Judul_Error..." 
+                    class="w-full bg-terminal-card border border-terminal-dim p-3.5 md:p-4 mb-4 text-[17px] md:text-[19px] font-medium focus:outline-none text-terminal-neon placeholder-terminal-dim neon-border-focus transition-all rounded-none"
+                >
+                <textarea 
+                    id="note-content" 
+                    placeholder="> Masukkan log error atau teks di sini..." 
+                    class="w-full flex-1 min-h-[200px] bg-terminal-card border border-terminal-dim p-3.5 md:p-4 text-[15px] md:text-[17px] focus:outline-none text-terminal-neon placeholder-terminal-dim resize-none leading-relaxed neon-border-focus transition-all rounded-none"
+                ></textarea>
+            </div>
+        </div>
+
+        <!-- Alert Konfirmasi Hapus -->
+        <div id="alert-overlay" class="fixed inset-0 bg-black/80 z-50 hidden items-center justify-center opacity-0 transition-opacity duration-300">
+            <div id="alert-box" class="bg-terminal-bg border border-terminal-red w-[300px] text-center overflow-hidden transform scale-95 transition-transform duration-300 shadow-[0_0_15px_rgba(255,0,60,0.4)] rounded-none">
+                <div class="p-5 border-b border-terminal-red/30">
+                    <i class="fa-solid fa-triangle-exclamation text-terminal-red text-3xl mb-3"></i>
+                    <h3 class="font-bold text-[17px] text-terminal-red tracking-wider">SYSTEM_WARNING</h3>
+                    <p class="text-[13px] text-terminal-red/70 mt-2 font-mono">Data akan dihapus permanen. Lanjutkan?</p>
+                </div>
+                <div class="flex">
+                    <button onclick="closeDeleteAlert()" class="flex-1 p-3.5 text-terminal-neon/70 text-[15px] hover:bg-terminal-card transition-colors border-r border-terminal-red/30">CANCEL</button>
+                    <button onclick="confirmDelete()" id="btn-confirm-delete" class="flex-1 p-3.5 bg-terminal-red text-black font-bold text-[15px] hover:bg-red-500 transition-colors">EXECUTE</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- STATE & LOCAL STORAGE ---
+        let notes = [];
+        let noteToDelete = null;
+
+        // Inisialisasi
+        function loadNotes() {
+            const savedNotes = localStorage.getItem('copasional_notes_html');
+            if (savedNotes) {
+                try {
+                    notes = JSON.parse(savedNotes);
+                } catch (e) {
+                    notes = [];
+                }
+            }
+            renderNotes();
+        }
+
+        // Simpan
+        function saveToLocal() {
+            localStorage.setItem('copasional_notes_html', JSON.stringify(notes));
+            renderNotes();
+        }
+
+        // Helper: Format Tanggal
+        function formatDateTime(timestamp) {
+            const date = new Date(timestamp);
+            const options = { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' };
+            return date.toLocaleDateString('id-ID', options).replace(/\./g, ':');
+        }
+
+        // Helper: Escape HTML
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str.replace(/[&<>'"]/g, tag => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                "'": '&#39;',
+                '"': '&quot;'
+            }[tag] || tag));
+        }
+
+        // --- RENDER LOGIC ---
+        function renderNotes() {
+            const container = document.getElementById('notes-container');
+            container.innerHTML = '';
+
+            if (notes.length === 0) {
+                // Tampilan kosong gaya Terminal
+                container.className = 'flex-1 p-4 md:p-6 overflow-y-auto hide-scrollbar pb-24 md:pb-10 flex flex-col items-center justify-center';
+                container.innerHTML = `
+                    <div class="flex flex-col items-center justify-center h-full text-terminal-dim">
+                        <i class="fa-solid fa-terminal text-5xl md:text-6xl mb-4 opacity-50 neon-text"></i>
+                        <p class="font-bold text-[17px] md:text-[19px] text-terminal-neon/50 tracking-widest">[ ROOT_EMPTY ]</p>
+                        <p class="text-[14px] md:text-[16px] mt-2 text-center px-4 font-mono">Awaiting input... click [+] to initialize.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Tampilan Grid
+            container.className = 'flex-1 p-4 md:p-6 overflow-y-auto hide-scrollbar pb-24 md:pb-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5 items-start content-start';
+
+            notes.sort((a, b) => b.timestamp - a.timestamp).forEach(note => {
+                const card = document.createElement('div');
+                card.className = 'bg-terminal-card border border-terminal-dim overflow-hidden transition-all duration-300 hover:border-terminal-neon rounded-none';
+                
+                let displayTitle = 'UNNAMED_FILE';
+                if (note.title) {
+                    displayTitle = escapeHTML(note.title);
+                } else if (note.content) {
+                    const words = note.content.trim().split(/\s+/);
+                    displayTitle = escapeHTML(words.slice(0, 2).join('_'));
+                    if (words.length > 2) displayTitle += '...';
+                }
+
+                card.innerHTML = `
+                    <!-- Toolbar Aksi -->
+                    <div class="accordion-toolbar" id="toolbar-${note.id}">
+                        <div class="toolbar-inner">
+                            <div class="bg-black px-4 py-2 border-b border-terminal-dim flex justify-between items-center">
+                                <button onclick="copyNote(${note.id})" class="text-terminal-neon/80 text-[13px] md:text-[14px] flex items-center font-bold hover:text-white transition-colors">
+                                    <i class="fa-regular fa-copy mr-1.5"></i> COPY
+                                </button>
+                                <div class="flex space-x-4">
+                                    <button onclick="openModal(${note.id})" class="text-terminal-neon/80 text-[13px] md:text-[14px] flex items-center font-bold hover:text-white transition-colors">
+                                        <i class="fa-solid fa-pen-nib mr-1.5"></i> EDIT
+                                    </button>
+                                    <button onclick="openDeleteAlert(${note.id})" class="text-terminal-red/80 text-[13px] md:text-[14px] flex items-center font-bold hover:text-terminal-red transition-colors">
+                                        <i class="fa-solid fa-xmark mr-1.5"></i> DEL
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bagian Luar -->
+                    <div class="px-4 py-3.5 md:px-5 md:py-4 flex justify-between items-center cursor-pointer hover:bg-terminal-neon/10 transition-colors border-l-2 border-transparent hover:border-terminal-neon" onclick="toggleAccordion(${note.id})">
+                        <div class="flex-1 pr-3">
+                            <h3 class="font-bold text-[16px] md:text-[17px] text-terminal-neon truncate neon-text">${displayTitle}</h3>
+                            <p class="text-[12px] md:text-[13px] text-terminal-neon/50 mt-1 font-mono">SYS.TIME: ${formatDateTime(note.timestamp)}</p>
+                        </div>
+                        <i class="fa-solid fa-chevron-down text-terminal-neon/50 text-sm chevron-icon" id="icon-${note.id}"></i>
+                    </div>
+                    
+                    <!-- Bagian Dalam -->
+                    <div class="accordion-content" id="content-${note.id}">
+                        <div class="accordion-inner">
+                            <div class="px-4 pt-2 pb-4 md:px-5 md:pt-3 md:pb-5 border-t border-terminal-dim border-dashed bg-[#050505]">
+                                <p class="text-[14px] md:text-[15px] text-terminal-neon/90 whitespace-pre-wrap break-words font-mono leading-relaxed">${escapeHTML(note.content)}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // --- INTERAKSI UI ---
+        function toggleAccordion(id) {
+            const toolbar = document.getElementById(`toolbar-${id}`);
+            const content = document.getElementById(`content-${id}`);
+            const icon = document.getElementById(`icon-${id}`);
+            
+            toolbar.classList.toggle('open');
+            content.classList.toggle('open');
+            icon.classList.toggle('open');
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.innerText = `[ OK ] ${message}`;
+            
+            toast.classList.remove('-translate-y-10', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+            
+            setTimeout(() => {
+                toast.classList.add('-translate-y-10', 'opacity-0');
+                toast.classList.remove('translate-y-0', 'opacity-100');
+            }, 2500);
+        }
+
+        function copyNote(id) {
+            const note = notes.find(n => n.id === id);
+            if (!note) return;
+
+            const textToCopy = note.title ? `${note.title}\n\n${note.content}` : note.content;
+            
+            const textArea = document.createElement("textarea");
+            textArea.value = textToCopy;
+            textArea.style.position = "fixed";
+            textArea.style.top = "0";
+            textArea.style.left = "0";
+            
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            
+            try {
+                document.execCommand('copy');
+                showToast("DATA_COPIED");
+            } catch (err) {
+                showToast("COPY_FAILED");
+            }
+            
+            document.body.removeChild(textArea);
+        }
+
+        // --- MANAJEMEN MODAL CATATAN ---
+        function openModal(id = null) {
+            const overlay = document.getElementById('modal-overlay');
+            const modal = document.getElementById('modal');
+            const titleInput = document.getElementById('note-title');
+            const contentInput = document.getElementById('note-content');
+            const idInput = document.getElementById('note-id');
+            const modalTitle = document.getElementById('modal-title');
+
+            if (id) {
+                const note = notes.find(n => n.id === id);
+                if(note) {
+                    idInput.value = note.id;
+                    titleInput.value = note.title;
+                    contentInput.value = note.content;
+                    modalTitle.innerText = "EDIT_MODE";
+                }
+            } else {
+                idInput.value = "";
+                titleInput.value = "";
+                contentInput.value = "";
+                modalTitle.innerText = "NEW_ENTRY";
+            }
+
+            overlay.classList.remove('hidden');
+            setTimeout(() => {
+                overlay.classList.remove('opacity-0');
+                modal.classList.remove('translate-y-full');
+            }, 10);
+            
+            // Auto focus setelah animasi
+            setTimeout(() => {
+                contentInput.focus();
+            }, 300);
+        }
+
+        function closeModal() {
+            const overlay = document.getElementById('modal-overlay');
+            const modal = document.getElementById('modal');
+
+            overlay.classList.add('opacity-0');
+            modal.classList.add('translate-y-full');
+            
+            setTimeout(() => {
+                overlay.classList.add('hidden');
+            }, 300);
+        }
+
+        function saveNote() {
+            const idInput = document.getElementById('note-id').value;
+            const title = document.getElementById('note-title').value.trim();
+            const content = document.getElementById('note-content').value.trim();
+
+            if (!title && !content) {
+                showToast("EMPTY_INPUT_DENIED");
+                return;
+            }
+
+            if (idInput) {
+                const index = notes.findIndex(n => n.id === parseInt(idInput));
+                if (index !== -1) {
+                    notes[index].title = title;
+                    notes[index].content = content;
+                    notes[index].timestamp = Date.now();
+                }
+                showToast("FILE_UPDATED");
+            } else {
+                const newNote = {
+                    id: Date.now(),
+                    title: title,
+                    content: content,
+                    timestamp: Date.now()
+                };
+                notes.push(newNote);
+                showToast("FILE_SAVED");
+            }
+
+            saveToLocal();
+            closeModal();
+        }
+
+        // --- MANAJEMEN ALERT HAPUS ---
+        function openDeleteAlert(id) {
+            noteToDelete = id;
+            const overlay = document.getElementById('alert-overlay');
+            const box = document.getElementById('alert-box');
+
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+            setTimeout(() => {
+                overlay.classList.remove('opacity-0');
+                box.classList.remove('scale-95');
+            }, 10);
+        }
+
+        function closeDeleteAlert() {
+            noteToDelete = null;
+            const overlay = document.getElementById('alert-overlay');
+            const box = document.getElementById('alert-box');
+
+            overlay.classList.add('opacity-0');
+            box.classList.add('scale-95');
+            
+            setTimeout(() => {
+                overlay.classList.add('hidden');
+                overlay.classList.remove('flex');
+            }, 300);
+        }
+
+        function confirmDelete() {
+            if (noteToDelete) {
+                notes = notes.filter(n => n.id !== noteToDelete);
+                saveToLocal();
+                showToast("FILE_DELETED");
+                closeDeleteAlert();
+            }
+        }
+
+        // Eksekusi Awal
+        window.onload = () => {
+            loadNotes();
+        };
+    </script>
+</body>
+</html>
