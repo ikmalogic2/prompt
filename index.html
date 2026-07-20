@@ -62,16 +62,15 @@
         .chevron-icon { transition: transform 0.3s ease; }
         .chevron-icon.open { transform: rotate(180deg); }
 
-        /* Custom Toggle Switch for Mode */
         .mode-switch-active {
-            background-color: #3b82f6; /* Blue 500 */
+            background-color: #3b82f6;
             color: white;
         }
     </style>
 </head>
 <body class="flex flex-col h-screen overflow-hidden bg-[#F2F2F7] dark:bg-gray-900 transition-colors duration-300">
 
-    <!-- Header dengan Glassmorphism -->
+    <!-- Header -->
     <header class="glass-header fixed top-0 w-full z-20 h-16 flex items-center justify-between px-4 md:px-6 lg:px-8 shadow-sm">
         <div class="flex items-center space-x-3">
             <div class="w-8 h-8 bg-blue-600 rounded-xl flex items-center justify-center text-white shadow-md">
@@ -80,7 +79,7 @@
             <h1 class="text-[17px] font-bold text-gray-800 dark:text-white tracking-tight hidden sm:block">Prompt Ikmal</h1>
         </div>
         
-        <!-- Center Toggle (Admin vs Audience) -->
+        <!-- Toggle Mode -->
         <div class="flex items-center bg-gray-200 dark:bg-gray-800 rounded-full p-1 border border-gray-300 dark:border-gray-700 shadow-inner">
             <button onclick="setMode('audience')" id="btn-mode-audience" class="px-4 py-1.5 rounded-full text-[13px] font-bold transition-all duration-300 flex items-center mode-switch-active">
                 <i class="fa-solid fa-users mr-2"></i> Audience
@@ -91,22 +90,35 @@
         </div>
 
         <div class="flex items-center space-x-2 sm:space-x-4">
+            <!-- Sync Indicator -->
+            <div id="cloud-sync-icon" class="text-green-500 mr-2" title="Sinkronisasi Cloud Aktif">
+                <i class="fa-solid fa-cloud-check text-lg"></i>
+            </div>
+
+            <!-- Import/Export -->
+            <input type="file" id="import-file" accept=".json" class="hidden" onchange="importData(event)">
+            <button onclick="document.getElementById('import-file').click()" id="btn-import" class="hidden w-10 h-10 flex items-center justify-center text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full active:scale-95 transition-all text-[18px]" title="Import JSON">
+                <i class="fa-solid fa-cloud-arrow-up"></i>
+            </button>
+            <button onclick="exportData()" id="btn-export" class="hidden w-10 h-10 flex items-center justify-center text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full active:scale-95 transition-all text-[18px]" title="Export JSON">
+                <i class="fa-solid fa-cloud-arrow-down"></i>
+            </button>
+
             <!-- Theme Toggle -->
             <button onclick="toggleTheme()" id="btn-theme" class="w-10 h-10 flex items-center justify-center rounded-full text-yellow-500 hover:bg-gray-100 dark:hover:bg-gray-800 active:scale-95 transition-all text-[18px]" title="Ubah Tema">
                 <i class="fa-solid fa-sun" id="theme-icon"></i>
             </button>
             
-            <!-- Tambah Data (Hanya tampil di mode Admin) -->
+            <!-- Tambah Data -->
             <button onclick="openModal()" id="btn-add-main" class="hidden w-10 h-10 flex items-center justify-center bg-blue-600 text-white rounded-full shadow-lg hover:bg-blue-700 active:scale-95 transition-all text-[16px]" title="Tambah Data">
                 <i class="fa-solid fa-plus"></i>
             </button>
         </div>
     </header>
 
-    <!-- Area Utama -->
+    <!-- Main Area -->
     <main class="flex-1 overflow-y-auto hide-scrollbar pt-24 pb-10 px-4 lg:px-8" id="main-area">
         
-        <!-- Info Alert untuk Audience -->
         <div id="audience-banner" class="max-w-[1600px] mx-auto mb-6 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-2xl p-4 flex items-start space-x-3 transition-all duration-300">
             <i class="fa-solid fa-circle-info text-blue-500 mt-0.5"></i>
             <div>
@@ -116,13 +128,15 @@
         </div>
 
         <div id="data-container" class="w-full max-w-[1600px] mx-auto columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-4 md:gap-5 lg:gap-6">
-            <!-- Kartu data akan di-render di sini via JS -->
+            <!-- Loading Spinner -->
+            <div class="col-span-full flex justify-center py-20">
+                <i class="fa-solid fa-circle-notch fa-spin text-4xl text-blue-500"></i>
+            </div>
         </div>
     </main>
 
-    <!-- MODAL TAMBAH/EDIT DATA -->
+    <!-- MODAL FORM -->
     <div id="modal-overlay" class="fixed inset-0 bg-black/50 dark:bg-black/70 z-30 hidden opacity-0 transition-opacity duration-300 backdrop-blur-sm" onclick="closeModal()"></div>
-    
     <div id="modal" class="fixed inset-x-0 bottom-0 z-40 bg-white dark:bg-gray-800 rounded-t-3xl h-[75vh] md:max-w-2xl md:mx-auto shadow-2xl modal-enter flex flex-col transition-colors">
         <div class="flex justify-between items-center px-5 py-4 border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/50 rounded-t-3xl shrink-0">
             <button onclick="closeModal()" class="text-gray-500 dark:text-gray-400 font-medium px-2 py-1">Batal</button>
@@ -132,12 +146,10 @@
         
         <div class="p-6 flex-1 overflow-y-auto hide-scrollbar bg-white dark:bg-gray-800 flex flex-col space-y-5">
             <input type="hidden" id="data-id">
-            
             <div>
                 <label class="block text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-2 pl-1">Judul Utama</label>
                 <input type="text" id="data-title" placeholder="Ketik judul di sini..." class="w-full bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 p-4 rounded-xl text-[16px] font-semibold text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white dark:focus:bg-gray-600 transition-all placeholder-gray-400">
             </div>
-
             <div class="flex-1 flex flex-col">
                 <label class="block text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-2 pl-1">Deskripsi / Konten</label>
                 <textarea id="data-content" placeholder="Tuliskan isi detail data di sini..." class="w-full flex-1 min-h-[200px] bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 p-4 rounded-xl text-[15px] text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white dark:focus:bg-gray-600 transition-all resize-none leading-relaxed placeholder-gray-400"></textarea>
@@ -151,9 +163,7 @@
                     </button>
                     <input type="file" id="modal-image-input" accept="image/*" class="hidden" onchange="handleModalImageUpload(event)">
                 </div>
-                
-                <!-- Pratinjau Gambar Modal -->
-                <div id="modal-image-preview-container" class="mt-3 relative hidden w-max">
+                <div id="modal-image-preview-container" class="mt-3 relative hidden w-max group">
                     <img id="modal-image-preview" src="" class="h-32 w-auto object-cover rounded-xl border border-gray-200 dark:border-gray-600 shadow-sm">
                     <button onclick="removeModalImage()" class="absolute -top-2 -right-2 w-7 h-7 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center shadow-md border border-white dark:border-gray-800 transition-all active:scale-95">
                         <i class="fa-solid fa-xmark text-xs"></i>
@@ -169,16 +179,13 @@
         <span id="toast-message" class="text-[14px] font-bold">Berhasil!</span>
     </div>
 
-    <!-- PASSWORD MODAL OVERLAY -->
+    <!-- MODAL OTENTIKASI & HAPUS (Tidak Berubah) -->
     <div id="password-modal-overlay" class="fixed inset-0 bg-black/50 dark:bg-black/70 z-50 hidden opacity-0 transition-opacity duration-300 backdrop-blur-sm flex items-center justify-center p-4">
         <div id="password-modal-box" class="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-sm overflow-hidden shadow-2xl transform scale-95 transition-transform duration-300">
             <div class="p-6">
-                <div class="w-12 h-12 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center mx-auto mb-4 text-blue-500">
-                    <i class="fa-solid fa-lock text-xl"></i>
-                </div>
+                <div class="w-12 h-12 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center mx-auto mb-4 text-blue-500"><i class="fa-solid fa-lock text-xl"></i></div>
                 <h3 class="text-lg font-bold text-center text-gray-900 dark:text-white mb-2">Otentikasi Admin</h3>
                 <p class="text-sm text-center text-gray-500 dark:text-gray-400 mb-4">Masukkan kata sandi untuk mengakses mode Admin.</p>
-                
                 <input type="password" id="admin-password-input" placeholder="Password" class="w-full bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 p-3 rounded-xl text-[15px] text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all text-center tracking-widest mb-2" onkeypress="if(event.key === 'Enter') verifyPassword()">
                 <p id="password-error" class="text-red-500 text-xs text-center hidden font-medium transition-opacity">Password salah!</p>
             </div>
@@ -188,16 +195,12 @@
             </div>
         </div>
     </div>
-
-    <!-- DELETE CONFIRMATION MODAL -->
     <div id="delete-modal-overlay" class="fixed inset-0 bg-black/50 dark:bg-black/70 z-50 hidden opacity-0 transition-opacity duration-300 backdrop-blur-sm flex items-center justify-center p-4">
         <div id="delete-modal-box" class="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-sm overflow-hidden shadow-2xl transform scale-95 transition-transform duration-300">
             <div class="p-6 text-center">
-                <div class="w-16 h-16 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center mx-auto mb-4 text-red-500">
-                    <i class="fa-solid fa-triangle-exclamation text-3xl"></i>
-                </div>
+                <div class="w-16 h-16 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center mx-auto mb-4 text-red-500"><i class="fa-solid fa-triangle-exclamation text-3xl"></i></div>
                 <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-2">Hapus Data?</h3>
-                <p class="text-sm text-gray-500 dark:text-gray-400">Tindakan ini tidak dapat dibatalkan. Data akan dihapus permanen.</p>
+                <p class="text-sm text-gray-500 dark:text-gray-400">Tindakan ini tidak dapat dibatalkan. Data akan dihapus permanen dari Cloud.</p>
             </div>
             <div class="flex border-t border-gray-100 dark:border-gray-700">
                 <button onclick="closeDeleteModal()" class="flex-1 py-3.5 text-gray-600 dark:text-gray-400 font-medium hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors border-r border-gray-100 dark:border-gray-700">Batal</button>
@@ -205,33 +208,252 @@
             </div>
         </div>
     </div>
-
-    <!-- INPUT FILE TERSEMBUNYI UNTUK GAMBAR -->
     <input type="file" id="card-image-input" accept="image/*" class="hidden" onchange="handleCardImageUpload(event)">
 
-    <script>
-        const STORAGE_KEY = "dualmode_app_data";
+    <!-- FIREBASE & LOGIC SCRIPT -->
+    <script type="module">
+        // 1. Inisialisasi Firebase SDK dari CDN (Update versi & hapus orderBy)
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Konfigurasi dari Screenshot Anda
+        const firebaseConfig = {
+            apiKey: "AIzaSyAE3MKjPahvYijBpd5ASU8z2MUFOTkSHGA",
+            authDomain: "prompt-ikmal.firebaseapp.com",
+            projectId: "prompt-ikmal",
+            storageBucket: "prompt-ikmal.firebasestorage.app",
+            messagingSenderId: "503249462253",
+            appId: "1:503249462253:web:aa9e549138349925247de4"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const notesCollection = collection(db, "notes");
+
+        // Variabel Global
         const ADMIN_PASSWORD = "Ikmalogic123!";
         let appData = [];
-        let currentMode = 'audience'; // 'audience' atau 'admin'
+        window.appData = appData;
+        let currentMode = 'audience';
         let openCards = new Set();
         let toastTimeout;
         let dataIdToDelete = null;
-        let activeNoteIdForImage = null; // Menyimpan ID catatan yang sedang diunggah gambarnya
-        let modalTempImage = null; // Menyimpan gambar sementara saat modal form terbuka
+        let activeNoteIdForImage = null; 
+        let modalTempImage = null; 
 
-        window.onload = () => {
-            initTheme();
-            loadData();
-            applyModeUI();
-        };
+        // Jalankan saat halaman siap
+        window.addEventListener('DOMContentLoaded', () => {
+            window.initTheme();
+            window.applyModeUI();
+            window.loadDataFromCloud(); // Ambil dari Firestore
+        });
 
-        // --- MANAJEMEN TEMA (DARK/LIGHT) ---
-        function initTheme() {
-            const savedTheme = localStorage.getItem('dualmode_theme');
+        /* --- MANAJEMEN GAMBAR (KOMPRESI OTOMATIS) --- */
+        window.compressImage = function(file, callback) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const MAX_WIDTH = 1200; // Resolusi Maksimal agar Cloud tidak berat
+                    const MAX_HEIGHT = 1200;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > height && width > MAX_WIDTH) {
+                        height *= MAX_WIDTH / width; width = MAX_WIDTH;
+                    } else if (height > MAX_HEIGHT) {
+                        width *= MAX_HEIGHT / height; height = MAX_HEIGHT;
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+                    // Kompres jadi JPEG 60% quality
+                    callback(canvas.toDataURL('image/jpeg', 0.6));
+                }
+                img.src = e.target.result;
+            }
+            reader.readAsDataURL(file);
+        }
+
+        /* --- FIREBASE CRUD LOGIC --- */
+        window.loadDataFromCloud = function() {
+            // Ambil data menggunakan query sederhana (tanpa orderBy agar tidak perlu setup Index di Firebase)
+            const q = query(notesCollection);
+            
+            // onSnapshot akan memantau perubahan secara REAL-TIME
+            onSnapshot(q, (snapshot) => {
+                appData = [];
+                snapshot.forEach((docSnap) => {
+                    appData.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                
+                // Urutkan data berdasarkan waktu terbaru menggunakan JavaScript
+                appData.sort((a, b) => b.timestamp - a.timestamp);
+                
+                window.renderData();
+                document.getElementById('cloud-sync-icon').innerHTML = '<i class="fa-solid fa-cloud-check text-lg"></i>';
+            }, (error) => {
+                console.error("Firestore error:", error);
+                document.getElementById('cloud-sync-icon').innerHTML = '<i class="fa-solid fa-cloud-xmark text-red-500 text-lg"></i>';
+                window.showToast("Gagal tersambung ke Cloud Database.");
+            });
+        }
+
+        window.saveData = async function() {
+            const id = document.getElementById('data-id').value;
+            const title = document.getElementById('data-title').value.trim();
+            const content = document.getElementById('data-content').value.trim();
+            
+            if (!title) return window.showToast("Judul tidak boleh kosong!");
+
+            window.showToast("Menyimpan ke Cloud...");
+
+            const noteData = {
+                title: title,
+                content: content,
+                image: modalTempImage,
+                updatedAt: Date.now()
+            };
+
+            try {
+                if (id) {
+                    const docRef = doc(db, "notes", id);
+                    await updateDoc(docRef, noteData);
+                } else {
+                    noteData.timestamp = Date.now();
+                    await addDoc(notesCollection, noteData);
+                }
+                window.closeModal();
+                window.showToast("Berhasil tersimpan di Cloud!");
+            } catch (error) {
+                console.error(error);
+                window.showToast("Gagal menyimpan ke Cloud.");
+            }
+        }
+
+        window.confirmDeleteData = async function() {
+            if (dataIdToDelete !== null) {
+                try {
+                    await deleteDoc(doc(db, "notes", dataIdToDelete));
+                    window.closeDeleteModal();
+                    window.showToast("Data dihapus dari Cloud.");
+                } catch (err) {
+                    window.showToast("Gagal menghapus data.");
+                }
+            }
+        }
+
+        window.removeCardImage = async function(id) {
+            if (currentMode !== 'admin') return;
+            try {
+                await updateDoc(doc(db, "notes", id), { image: null, updatedAt: Date.now() });
+                window.showToast("Gambar dihapus dari Cloud!");
+            } catch (err) {
+                window.showToast("Gagal menghapus gambar.");
+            }
+        }
+
+        /* --- UPLOAD GAMBAR (MODAL & CARD) --- */
+        window.handleModalImageUpload = function(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            window.compressImage(file, (compressedData) => {
+                modalTempImage = compressedData;
+                window.updateModalImagePreview();
+            });
+            event.target.value = '';
+        }
+
+        window.handleCardImageUpload = function(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            window.showToast("Mengunggah ke Cloud...");
+            window.compressImage(file, async (compressedData) => {
+                try {
+                    await updateDoc(doc(db, "notes", activeNoteIdForImage), { 
+                        image: compressedData, 
+                        updatedAt: Date.now() 
+                    });
+                    window.showToast("Gambar berhasil diunggah!");
+                } catch (err) {
+                    window.showToast("Gagal mengunggah gambar.");
+                }
+            });
+            event.target.value = '';
+        }
+
+        window.removeModalImage = function() {
+            modalTempImage = null;
+            window.updateModalImagePreview();
+        }
+
+        window.updateModalImagePreview = function() {
+            const container = document.getElementById('modal-image-preview-container');
+            const img = document.getElementById('modal-image-preview');
+            if (modalTempImage) {
+                img.src = modalTempImage;
+                container.classList.remove('hidden');
+            } else {
+                img.src = '';
+                container.classList.add('hidden');
+            }
+        }
+
+        /* --- IMPORT / EXPORT (TETAP ADA SEBAGAI BACKUP LOKAL) --- */
+        window.exportData = function() {
+            if (appData.length === 0) return window.showToast("Tidak ada data untuk diekspor!");
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appData));
+            const node = document.createElement('a');
+            node.setAttribute("href", dataStr);
+            node.setAttribute("download", `Prompt_Ikmal_Backup_${new Date().toISOString().slice(0,10)}.json`);
+            document.body.appendChild(node);
+            node.click();
+            node.remove();
+            window.showToast("Berhasil diekspor!");
+        }
+
+        window.importData = function(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (Array.isArray(imported)) {
+                        window.showToast("Mentransfer ke Cloud (mohon tunggu)...");
+                        for (const item of imported) {
+                            await addDoc(notesCollection, {
+                                title: item.title,
+                                content: item.content,
+                                image: item.image || null,
+                                timestamp: item.timestamp || Date.now(),
+                                updatedAt: item.updatedAt || Date.now()
+                            });
+                        }
+                        window.showToast("Data berhasil diimpor ke Cloud!");
+                    } else { window.showToast("Format tidak valid."); }
+                } catch (err) { window.showToast("Gagal membaca JSON."); }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        /* --- UI & INTERACTIVITY LOGIC --- */
+        window.initTheme = function() {
+            let savedTheme = 'light';
+            // Tambahkan Try-Catch agar tidak error jika dijalankan di iframe/Canvas yang memblokir localStorage
+            try { 
+                savedTheme = localStorage.getItem('dualmode_theme'); 
+            } catch (e) { 
+                console.warn("Akses local storage diblokir oleh sistem pratinjau."); 
+            }
+            
             const html = document.documentElement;
             const icon = document.getElementById('theme-icon');
-            
             if (savedTheme === 'light') {
                 html.classList.remove('dark');
                 icon.className = 'fa-solid fa-moon';
@@ -243,126 +465,60 @@
             }
         }
 
-        function toggleTheme() {
+        window.toggleTheme = function() {
             const html = document.documentElement;
             const icon = document.getElementById('theme-icon');
             const btn = document.getElementById('btn-theme');
-            
             if (html.classList.contains('dark')) {
                 html.classList.remove('dark');
                 icon.className = 'fa-solid fa-moon';
                 btn.classList.replace('text-yellow-500', 'text-gray-600');
-                localStorage.setItem('dualmode_theme', 'light');
+                try { localStorage.setItem('dualmode_theme', 'light'); } catch(e){}
             } else {
                 html.classList.add('dark');
                 icon.className = 'fa-solid fa-sun';
                 btn.classList.replace('text-gray-600', 'text-yellow-500');
-                localStorage.setItem('dualmode_theme', 'dark');
+                try { localStorage.setItem('dualmode_theme', 'dark'); } catch(e){}
             }
         }
 
-        // --- MANAJEMEN DUAL MODE ---
-        function setMode(mode) {
+        window.setMode = function(mode) {
             if (mode === 'admin' && currentMode !== 'admin') {
-                openPasswordModal();
+                window.openPasswordModal();
                 return;
             }
-
             currentMode = mode;
-            applyModeUI();
-            renderData(); // Re-render kartu untuk menampilkan/menyembunyikan tombol admin
-            
-            if(mode === 'audience') showToast("Mode Audience Diaktifkan");
+            window.applyModeUI();
+            window.renderData();
+            if(mode === 'audience') window.showToast("Mode Audience Diaktifkan");
         }
 
-        function openPasswordModal() {
-            const overlay = document.getElementById('password-modal-overlay');
-            const box = document.getElementById('password-modal-box');
-            const input = document.getElementById('admin-password-input');
-            
-            document.getElementById('password-error').classList.add('hidden');
-            input.value = "";
-            input.classList.remove('border-red-500', 'focus:ring-red-500');
-            
-            overlay.classList.remove('hidden');
-            setTimeout(() => {
-                overlay.classList.remove('opacity-0');
-                box.classList.remove('scale-95');
-                box.classList.add('scale-100');
-                input.focus();
-            }, 10);
-        }
-
-        function closePasswordModal() {
-            const overlay = document.getElementById('password-modal-overlay');
-            const box = document.getElementById('password-modal-box');
-            
-            overlay.classList.add('opacity-0');
-            box.classList.remove('scale-100');
-            box.classList.add('scale-95');
-            
-            setTimeout(() => {
-                overlay.classList.add('hidden');
-            }, 300);
-        }
-
-        function verifyPassword() {
-            const input = document.getElementById('admin-password-input');
-            const errorText = document.getElementById('password-error');
-            
-            if (input.value === ADMIN_PASSWORD) {
-                closePasswordModal();
-                currentMode = 'admin';
-                applyModeUI();
-                renderData();
-                showToast("Mode Admin Diaktifkan");
-            } else {
-                errorText.classList.remove('hidden');
-                input.classList.add('border-red-500', 'focus:ring-red-500');
-                
-                setTimeout(() => {
-                    input.classList.remove('border-red-500', 'focus:ring-red-500');
-                }, 1500);
-            }
-        }
-
-        function applyModeUI() {
-            const btnAudience = document.getElementById('btn-mode-audience');
-            const btnAdmin = document.getElementById('btn-mode-admin');
+        window.applyModeUI = function() {
+            const btnAud = document.getElementById('btn-mode-audience');
+            const btnAdm = document.getElementById('btn-mode-admin');
             const btnAdd = document.getElementById('btn-add-main');
             const banner = document.getElementById('audience-banner');
+            const btnImp = document.getElementById('btn-import');
+            const btnExp = document.getElementById('btn-export');
 
             if (currentMode === 'admin') {
-                // Styling Toggle
-                btnAdmin.classList.add('mode-switch-active');
-                btnAdmin.classList.remove('text-gray-600', 'dark:text-gray-400');
-                btnAudience.classList.remove('mode-switch-active');
-                btnAudience.classList.add('text-gray-600', 'dark:text-gray-400');
-                
-                // Show Admin Elements
-                btnAdd.classList.remove('hidden');
+                btnAdm.classList.add('mode-switch-active'); btnAdm.classList.remove('text-gray-600', 'dark:text-gray-400');
+                btnAud.classList.remove('mode-switch-active'); btnAud.classList.add('text-gray-600', 'dark:text-gray-400');
+                btnAdd.classList.remove('hidden'); btnImp.classList.remove('hidden'); btnExp.classList.remove('hidden');
                 banner.classList.add('hidden');
             } else {
-                // Styling Toggle
-                btnAudience.classList.add('mode-switch-active');
-                btnAudience.classList.remove('text-gray-600', 'dark:text-gray-400');
-                btnAdmin.classList.remove('mode-switch-active');
-                btnAdmin.classList.add('text-gray-600', 'dark:text-gray-400');
-                
-                // Hide Admin Elements
-                btnAdd.classList.add('hidden');
+                btnAud.classList.add('mode-switch-active'); btnAud.classList.remove('text-gray-600', 'dark:text-gray-400');
+                btnAdm.classList.remove('mode-switch-active'); btnAdm.classList.add('text-gray-600', 'dark:text-gray-400');
+                btnAdd.classList.add('hidden'); btnImp.classList.add('hidden'); btnExp.classList.add('hidden');
                 banner.classList.remove('hidden');
             }
         }
 
-        // --- NOTIFIKASI TOAST ---
-        function showToast(message) {
+        window.showToast = function(message) {
             const toast = document.getElementById('toast');
             document.getElementById('toast-message').innerText = message;
-            
             toast.classList.remove('translate-y-20', 'opacity-0');
             toast.classList.add('translate-y-0', 'opacity-100');
-            
             clearTimeout(toastTimeout);
             toastTimeout = setTimeout(() => {
                 toast.classList.remove('translate-y-0', 'opacity-100');
@@ -370,25 +526,49 @@
             }, 3000);
         }
 
-        // --- MANAJEMEN MODAL ---
-        function openModal(editId = null) {
-            if (currentMode !== 'admin') return; // Keamanan tambahan UI
+        window.openPasswordModal = function() {
+            const overlay = document.getElementById('password-modal-overlay');
+            const box = document.getElementById('password-modal-box');
+            const input = document.getElementById('admin-password-input');
+            document.getElementById('password-error').classList.add('hidden');
+            input.value = ""; input.classList.remove('border-red-500', 'focus:ring-red-500');
+            overlay.classList.remove('hidden');
+            setTimeout(() => { overlay.classList.remove('opacity-0'); box.classList.remove('scale-95'); box.classList.add('scale-100'); input.focus(); }, 10);
+        }
 
+        window.closePasswordModal = function() {
+            const overlay = document.getElementById('password-modal-overlay');
+            const box = document.getElementById('password-modal-box');
+            overlay.classList.add('opacity-0'); box.classList.remove('scale-100'); box.classList.add('scale-95');
+            setTimeout(() => overlay.classList.add('hidden'), 300);
+        }
+
+        window.verifyPassword = function() {
+            const input = document.getElementById('admin-password-input');
+            const err = document.getElementById('password-error');
+            if (input.value === ADMIN_PASSWORD) {
+                window.closePasswordModal();
+                currentMode = 'admin';
+                window.applyModeUI();
+                window.renderData();
+                window.showToast("Mode Admin Diaktifkan");
+            } else {
+                err.classList.remove('hidden');
+                input.classList.add('border-red-500', 'focus:ring-red-500');
+                setTimeout(() => input.classList.remove('border-red-500', 'focus:ring-red-500'), 1500);
+            }
+        }
+
+        window.openModal = function(editId = null) {
+            if (currentMode !== 'admin') return;
             const overlay = document.getElementById('modal-overlay');
             const modal = document.getElementById('modal');
             
-            // Reset Form
-            document.getElementById('data-id').value = "";
-            document.getElementById('data-title').value = "";
-            document.getElementById('data-content').value = "";
+            document.getElementById('data-id').value = ""; document.getElementById('data-title').value = ""; document.getElementById('data-content').value = "";
             document.getElementById('modal-title').innerText = "Input Data Baru";
-            
-            // Reset Gambar Sementara
-            modalTempImage = null;
-            document.getElementById('modal-image-input').value = "";
-            updateModalImagePreview();
+            modalTempImage = null; document.getElementById('modal-image-input').value = "";
+            window.updateModalImagePreview();
 
-            // Jika mode Edit
             if (editId) {
                 const item = appData.find(d => d.id === editId);
                 if (item) {
@@ -396,246 +576,66 @@
                     document.getElementById('data-title').value = item.title;
                     document.getElementById('data-content').value = item.content;
                     document.getElementById('modal-title').innerText = "Edit Data";
-                    
-                    if (item.image) {
-                        modalTempImage = item.image;
-                        updateModalImagePreview();
-                    }
+                    if (item.image) { modalTempImage = item.image; window.updateModalImagePreview(); }
                 }
             }
-
             overlay.classList.remove('hidden');
-            setTimeout(() => {
-                overlay.classList.remove('opacity-0');
-                modal.classList.add('modal-active');
-            }, 10);
+            setTimeout(() => { overlay.classList.remove('opacity-0'); modal.classList.add('modal-active'); }, 10);
         }
 
-        function closeModal() {
+        window.closeModal = function() {
             const overlay = document.getElementById('modal-overlay');
             const modal = document.getElementById('modal');
-            
-            overlay.classList.add('opacity-0');
-            modal.classList.remove('modal-active');
-            
-            setTimeout(() => {
-                overlay.classList.add('hidden');
-            }, 300);
+            overlay.classList.add('opacity-0'); modal.classList.remove('modal-active');
+            setTimeout(() => overlay.classList.add('hidden'), 300);
         }
 
-        function handleModalImageUpload(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            
-            if (file.size > 1024 * 1024 * 2) {
-                showToast('Gambar terlalu besar (Maks 2MB).');
-                event.target.value = '';
-                return;
-            }
-            
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                modalTempImage = e.target.result;
-                updateModalImagePreview();
-            };
-            reader.readAsDataURL(file);
-            event.target.value = ''; // Reset input
-        }
-
-        function removeModalImage() {
-            modalTempImage = null;
-            updateModalImagePreview();
-        }
-
-        function updateModalImagePreview() {
-            const container = document.getElementById('modal-image-preview-container');
-            const img = document.getElementById('modal-image-preview');
-            
-            if (modalTempImage) {
-                img.src = modalTempImage;
-                container.classList.remove('hidden');
-            } else {
-                img.src = '';
-                container.classList.add('hidden');
-            }
-        }
-
-        // --- CRUD LOGIC ---
-        function loadData() {
-            const saved = localStorage.getItem(STORAGE_KEY);
-            appData = saved ? JSON.parse(saved) : [];
-            renderData();
-        }
-
-        function saveData() {
-            const id = document.getElementById('data-id').value;
-            const title = document.getElementById('data-title').value.trim();
-            const content = document.getElementById('data-content').value.trim();
-            
-            if (!title) {
-                showToast("Judul tidak boleh kosong!");
-                return;
-            }
-
-            if (id) {
-                // Update
-                const index = appData.findIndex(d => d.id == id);
-                if (index > -1) {
-                    appData[index].title = title;
-                    appData[index].content = content;
-                    appData[index].image = modalTempImage; // Update gambar
-                    appData[index].updatedAt = Date.now();
-                }
-            } else {
-                // Buat Baru
-                appData.unshift({
-                    id: Date.now(),
-                    title: title,
-                    content: content,
-                    image: modalTempImage, // Simpan gambar
-                    timestamp: Date.now()
-                });
-            }
-
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
-                showToast("Data berhasil disimpan!");
-                closeModal();
-                renderData();
-            } catch (error) {
-                showToast("Gagal! Penyimpanan browser penuh.");
-            }
-        }
-
-        function deleteData(id) {
+        window.deleteData = function(id) {
             if (currentMode !== 'admin') return;
             dataIdToDelete = id;
-            
             const overlay = document.getElementById('delete-modal-overlay');
             const box = document.getElementById('delete-modal-box');
-            
             overlay.classList.remove('hidden');
-            setTimeout(() => {
-                overlay.classList.remove('opacity-0');
-                box.classList.remove('scale-95');
-                box.classList.add('scale-100');
-            }, 10);
+            setTimeout(() => { overlay.classList.remove('opacity-0'); box.classList.remove('scale-95'); box.classList.add('scale-100'); }, 10);
         }
 
-        function closeDeleteModal() {
+        window.closeDeleteModal = function() {
             const overlay = document.getElementById('delete-modal-overlay');
             const box = document.getElementById('delete-modal-box');
-            
-            overlay.classList.add('opacity-0');
-            box.classList.remove('scale-100');
-            box.classList.add('scale-95');
-            
-            setTimeout(() => {
-                overlay.classList.add('hidden');
-                dataIdToDelete = null;
-            }, 300);
+            overlay.classList.add('opacity-0'); box.classList.remove('scale-100'); box.classList.add('scale-95');
+            setTimeout(() => { overlay.classList.add('hidden'); dataIdToDelete = null; }, 300);
         }
 
-        function confirmDeleteData() {
-            if (dataIdToDelete !== null) {
-                appData = appData.filter(d => d.id !== dataIdToDelete);
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
-                renderData();
-                showToast("Data dihapus.");
-                closeDeleteModal();
-            }
-        }
-
-        // --- FITUR BARU KARTU (SALIN & UNGGAH GAMBAR) ---
-        function copyNoteText(id) {
+        window.copyNoteText = function(id) {
             const item = appData.find(d => d.id === id);
             if (!item) return;
-            
             const textToCopy = `${item.title}\n\n${item.content}`;
             const textarea = document.createElement('textarea');
             textarea.value = textToCopy;
-            document.body.appendChild(textarea);
-            textarea.select();
-            
-            try {
-                document.execCommand('copy');
-                showToast("Teks berhasil disalin!");
-            } catch (err) {
-                showToast("Gagal menyalin teks.");
-            }
+            document.body.appendChild(textarea); textarea.select();
+            try { document.execCommand('copy'); window.showToast("Teks berhasil disalin!"); } 
+            catch (err) { window.showToast("Gagal menyalin teks."); }
             document.body.removeChild(textarea);
         }
 
-        function triggerImageUpload(id) {
+        window.triggerImageUpload = function(id) {
             activeNoteIdForImage = id;
             document.getElementById('card-image-input').click();
         }
 
-        function handleCardImageUpload(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            
-            // Limitasi 2MB agar local storage tidak cepat penuh
-            if (file.size > 1024 * 1024 * 2) {
-                showToast('Gambar terlalu besar (Maks 2MB).');
-                event.target.value = '';
-                return;
-            }
-            
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                const index = appData.findIndex(d => d.id === activeNoteIdForImage);
-                if (index > -1) {
-                    appData[index].image = e.target.result; // Simpan gambar dalam base64
-                    appData[index].updatedAt = Date.now();
-                    
-                    try {
-                        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
-                        renderData();
-                        showToast("Gambar berhasil diunggah!");
-                    } catch (error) {
-                        showToast("Gagal! Penyimpanan browser penuh.");
-                    }
-                }
-            };
-            reader.readAsDataURL(file);
-            event.target.value = ''; // Reset input agar bisa unggah gambar yang sama jika perlu
-        }
-
-        function removeCardImage(id) {
-            if (currentMode !== 'admin') return;
-            const index = appData.findIndex(d => d.id === id);
-            if (index > -1) {
-                appData[index].image = null;
-                appData[index].updatedAt = Date.now();
-                
-                try {
-                    localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
-                    renderData();
-                    showToast("Gambar berhasil dihapus!");
-                } catch (error) {
-                    showToast("Gagal menghapus gambar.");
-                }
-            }
-        }
-
-        // --- RENDER UI ---
-        function toggleAccordion(id) {
+        window.toggleAccordion = function(id) {
             const content = document.getElementById(`card-body-${id}`);
             const icon = document.getElementById(`card-icon-${id}`);
             const isOpen = content.classList.toggle('open');
             icon.classList.toggle('open');
-            
-            if (isOpen) openCards.add(id);
-            else openCards.delete(id);
+            if (isOpen) openCards.add(id); else openCards.delete(id);
         }
 
+        /* --- RENDER LOGIC --- */
         function formatTime(timestamp) {
             if (!timestamp) return '';
             const date = new Date(timestamp);
-            return date.toLocaleDateString('id-ID', {
-                day: 'numeric', month: 'short', year: 'numeric'
-            });
+            return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
         }
 
         function escapeHTML(str) {
@@ -643,16 +643,14 @@
             return str.replace(/[&<>'"]/g, tag => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'}[tag] || tag));
         }
 
-        function renderData() {
+        window.renderData = function() {
             const container = document.getElementById('data-container');
             container.innerHTML = '';
 
             if (appData.length === 0) {
                 container.innerHTML = `
                     <div class="col-span-full flex flex-col items-center justify-center text-gray-400 dark:text-gray-500 pt-20">
-                        <div class="w-20 h-20 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mb-4">
-                            <i class="fa-solid fa-box-open text-3xl text-gray-300 dark:text-gray-600"></i>
-                        </div>
+                        <div class="w-20 h-20 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mb-4"><i class="fa-solid fa-box-open text-3xl text-gray-300 dark:text-gray-600"></i></div>
                         <p class="font-bold text-lg text-gray-500 dark:text-gray-400">Belum Ada Data</p>
                         ${currentMode === 'admin' ? '<p class="text-sm mt-1">Klik tombol + di pojok kanan atas untuk menambah data baru.</p>' : ''}
                     </div>`;
@@ -665,91 +663,48 @@
                 const openClass = isCardOpen ? "open" : "";
                 const dateStr = formatTime(item.timestamp);
                 
-                // HTML Gambar (jika ada)
                 let imageHtml = '';
                 if (item.image) {
-                    const deleteImgBtn = currentMode === 'admin' ? `
-                        <button onclick="removeCardImage(${item.id}); event.stopPropagation();" class="absolute top-2 right-2 w-8 h-8 bg-red-500/90 hover:bg-red-600 text-white rounded-full flex items-center justify-center shadow-md border border-white/20 transition-all md:opacity-0 group-hover:opacity-100 active:scale-95" title="Hapus Gambar">
-                            <i class="fa-solid fa-xmark text-sm"></i>
-                        </button>
-                    ` : '';
-                    
-                    imageHtml = `
-                        <div class="relative w-full mb-4 group">
-                            <img src="${item.image}" class="w-full h-auto max-h-64 object-cover object-center rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm transition-all hover:opacity-95">
-                            ${deleteImgBtn}
-                        </div>
-                    `;
+                    const deleteImgBtn = currentMode === 'admin' ? `<button onclick="removeCardImage('${item.id}'); event.stopPropagation();" class="absolute top-2 right-2 w-8 h-8 bg-red-500/90 hover:bg-red-600 text-white rounded-full flex items-center justify-center shadow-md border border-white/20 transition-all md:opacity-0 group-hover:opacity-100 active:scale-95" title="Hapus Gambar"><i class="fa-solid fa-xmark text-sm"></i></button>` : '';
+                    imageHtml = `<div class="relative w-full mb-4 group"><img src="${item.image}" class="w-full h-auto max-h-64 object-cover object-center rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm transition-all hover:opacity-95">${deleteImgBtn}</div>`;
                 }
-                
-                // Indikator icon gambar di header (jika ada)
                 const headerImageIcon = item.image ? '<i class="fa-solid fa-image text-gray-400 dark:text-gray-500 text-[11px] ml-2 shrink-0" title="Ada Lampiran Gambar"></i>' : '';
 
-                // Tombol Salin (Untuk Semua Pengguna)
-                const btnCopy = `
-                    <button onclick="copyNoteText(${item.id}); event.stopPropagation();" class="px-3 py-1.5 bg-green-50 dark:bg-green-900/30 text-green-600 dark:text-green-400 text-xs font-bold rounded-lg hover:bg-green-100 dark:hover:bg-green-900/50 transition-colors flex items-center">
-                        <i class="fa-regular fa-copy mr-1.5"></i> Salin
-                    </button>
-                `;
-
-                // Tombol Unggah Gambar (Hanya Admin)
-                const btnImageUpload = currentMode === 'admin' ? `
-                    <button onclick="triggerImageUpload(${item.id}); event.stopPropagation();" class="px-3 py-1.5 bg-purple-50 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 text-xs font-bold rounded-lg hover:bg-purple-100 dark:hover:bg-purple-900/50 transition-colors flex items-center">
-                        <i class="fa-solid fa-image mr-1.5"></i> Gambar
-                    </button>
-                ` : '';
-
-                // Tombol Kontrol Admin Tambahan
+                const btnCopy = `<button onclick="copyNoteText('${item.id}'); event.stopPropagation();" class="px-3 py-1.5 bg-green-50 dark:bg-green-900/30 text-green-600 dark:text-green-400 text-xs font-bold rounded-lg hover:bg-green-100 dark:hover:bg-green-900/50 transition-colors flex items-center"><i class="fa-regular fa-copy mr-1.5"></i> Salin</button>`;
+                const btnImageUpload = currentMode === 'admin' ? `<button onclick="triggerImageUpload('${item.id}'); event.stopPropagation();" class="px-3 py-1.5 bg-purple-50 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 text-xs font-bold rounded-lg hover:bg-purple-100 dark:hover:bg-purple-900/50 transition-colors flex items-center"><i class="fa-solid fa-image mr-1.5"></i> Gambar</button>` : '';
                 const adminControls = currentMode === 'admin' ? `
                     ${btnImageUpload}
-                    <button onclick="openModal(${item.id}); event.stopPropagation();" class="px-3 py-1.5 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 text-xs font-bold rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors flex items-center">
-                        <i class="fa-solid fa-pen mr-1.5"></i> Edit
-                    </button>
-                    <button onclick="deleteData(${item.id}); event.stopPropagation();" class="px-3 py-1.5 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 text-xs font-bold rounded-lg hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors flex items-center">
-                        <i class="fa-solid fa-trash mr-1.5"></i> Hapus
-                    </button>
+                    <button onclick="openModal('${item.id}'); event.stopPropagation();" class="px-3 py-1.5 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 text-xs font-bold rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors flex items-center"><i class="fa-solid fa-pen mr-1.5"></i> Edit</button>
+                    <button onclick="deleteData('${item.id}'); event.stopPropagation();" class="px-3 py-1.5 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 text-xs font-bold rounded-lg hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors flex items-center"><i class="fa-solid fa-trash mr-1.5"></i> Hapus</button>
                 ` : '';
 
                 html += `
                     <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm hover:shadow-md border border-gray-200 dark:border-gray-700 overflow-hidden transition-all duration-300 break-inside-avoid inline-block w-full mb-4 md:mb-5">
-                        
-                        <!-- Header Kartu (Bisa di-klik untuk buka tutup) -->
-                        <div class="px-5 py-4 flex justify-between items-start cursor-pointer group" onclick="toggleAccordion(${item.id})">
+                        <div class="px-5 py-4 flex justify-between items-start cursor-pointer group" onclick="toggleAccordion('${item.id}')">
                             <div class="flex-1 pr-4 flex flex-col overflow-hidden justify-center">
                                 <div class="flex items-center overflow-hidden">
                                     <h3 class="font-bold text-gray-900 dark:text-white text-[16px] leading-tight group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors truncate">${escapeHTML(item.title)}</h3>
                                     ${headerImageIcon}
                                 </div>
-                                <div class="text-[12px] text-gray-400 dark:text-gray-500 mt-1.5 flex items-center">
-                                    <i class="fa-regular fa-calendar mr-1.5"></i> ${dateStr}
-                                </div>
+                                <div class="text-[12px] text-gray-400 dark:text-gray-500 mt-1.5 flex items-center"><i class="fa-regular fa-calendar mr-1.5"></i> ${dateStr}</div>
                             </div>
-                            
                             <div class="w-8 h-8 rounded-full bg-gray-50 dark:bg-gray-700 flex items-center justify-center shrink-0 group-hover:bg-blue-50 dark:group-hover:bg-blue-900/30 transition-colors">
                                 <i class="fa-solid fa-chevron-down text-gray-400 dark:text-gray-500 text-sm chevron-icon ${openClass}" id="card-icon-${item.id}"></i>
                             </div>
                         </div>
-                        
-                        <!-- Body Kartu (Akordion) -->
                         <div class="accordion-content border-t border-gray-100 dark:border-gray-700 ${openClass}" id="card-body-${item.id}">
                             <div class="accordion-inner bg-gray-50/50 dark:bg-gray-900/20">
                                 <div class="p-5">
-                                    <!-- Tombol Aksi dipindah ke atas konten -->
-                                    <div class="mb-4 pb-3 border-b border-gray-100 dark:border-gray-700 flex flex-wrap justify-end gap-2">
-                                        ${btnCopy}
-                                        ${adminControls}
+                                    <div class="mb-4 pb-3 border-b border-gray-100 dark:border-gray-700 flex flex-wrap justify-start gap-2">
+                                        ${btnCopy} ${adminControls}
                                     </div>
-                                    
                                     ${imageHtml}
                                     <div class="text-[14px] text-gray-700 dark:text-gray-300 whitespace-pre-wrap leading-relaxed">${escapeHTML(item.content)}</div>
                                 </div>
                             </div>
                         </div>
-                        
-                    </div>
-                `;
+                    </div>`;
             });
-
             container.innerHTML = html;
         }
     </script>
